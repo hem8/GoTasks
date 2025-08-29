@@ -1,0 +1,52 @@
+# # apisix-jwt-integration.yaml
+
+# # Kubernetes Secret for the Keycloak client secret
+# apiVersion: v1
+# kind: Secret
+# metadata:
+#   name: apisix-jwt-secret
+#   namespace: ingress-apisix
+# type: Opaque
+# stringData:
+#   # Replace with your actual Keycloak client secret.
+#   client_secret: "YOUR_KEYCLOAK_CLIENT_SECRET"
+# ---
+# # APISIX Consumer to hold the JWT authentication credentials
+# apiVersion: apisix.apache.org/v2
+# kind: ApisixConsumer
+# metadata:
+#   name: go-fiber-consumer
+#   namespace: ingress-apisix
+# spec:
+#   # The username is used by APISIX to identify the consumer.
+#   username: go-fiber-client
+#   authParameter:
+#     jwtAuth:
+#       # The key must match the 'sub' claim in the JWT from Keycloak.
+#       key: "go-fiber-client"
+#       # Reference the Kubernetes Secret for the client secret.
+#       secret:
+#         valueFrom:
+#           secretKeyRef:
+#             key: client_secret
+#             name: apisix-jwt-secret
+# ---
+# # APISIX Route to protect your Go Fiber service with JWT validation
+# apiVersion: apisix.apache.org/v2
+# kind: ApisixRoute
+# metadata:
+#   name: fiber-service-route
+#   namespace: ingress-apisix
+# spec:
+#   http:
+#     - name: fiber-protected-route
+#       match:
+#         # Protect all endpoints under /api.
+#         uris: ["/api/v1/*"]
+#       backends:
+#         - serviceName: minimf-service # Name of your Go Fiber service in Kubernetes.
+#           servicePort: 3000
+#       plugins:
+#         - name: jwt-auth
+#           enable: true
+#           config: {} # The `jwt-auth` config is defined on the Consumer.

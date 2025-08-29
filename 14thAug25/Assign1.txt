@@ -1,0 +1,67 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"math/rand"
+	"time"
+)
+
+type Stock struct {
+	Symbol string
+	Price  float64
+}
+
+func updatePrice(ctx context.Context, symbol string, priceCh chan<- Stock) {
+	for {
+		select {
+		case <-ctx.Done():
+			fmt.Printf("Stopping price updates for %s\n", symbol)
+			return
+		default:
+			priceChange := (rand.Float64() - 0.5) * 2
+			currentPrice := rand.Float64()*100 + 50
+			updatedPrice := currentPrice + priceChange
+
+			if updatedPrice < 10.0 {
+				updatedPrice = 10.0
+			}
+
+			priceCh <- Stock{Symbol: symbol, Price: updatedPrice}
+
+			time.Sleep(time.Duration(rand.Intn(500)+100) * time.Millisecond)
+		}
+	}
+}
+
+func main() {
+
+	stockSymbols := []string{"AAPL", "GOOG", "INFY"}
+	stockChannels := make(map[string]chan Stock)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	for _, symbol := range stockSymbols {
+		ch := make(chan Stock)
+		stockChannels[symbol] = ch
+		go updatePrice(ctx, symbol, ch)
+	}
+
+	fmt.Println("Starting Price Ticker...")
+	fmt.Println("-----------------------")
+
+	for {
+		select {
+		case stock := <-stockChannels["AAPL"]:
+			fmt.Printf("[%s] %s: %.2f \n", time.Now().Format("15:04:05"), "AAPL", stock.Price)
+		case stock := <-stockChannels["GOOG"]:
+			fmt.Printf("[%s] %s: %.2f  \n", time.Now().Format("15:04:05"), "GOOG:", stock.Price)
+		case stock := <-stockChannels["INFY"]:
+			fmt.Printf("[%s] %s: %.2f \n", time.Now().Format("15:04:05"), "MSFT", stock.Price)
+		case <-ctx.Done():
+			fmt.Println("Price ticker stopped after 10 seconds.")
+			return
+		}
+	}
+}

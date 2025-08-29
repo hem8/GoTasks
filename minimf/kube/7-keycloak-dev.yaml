@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak-dev  
+  namespace: minimf
+  labels:
+    app: keycloak-dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: keycloak-dev
+  template:
+    metadata:
+      labels:
+        app: keycloak-dev
+    spec:
+      containers:
+      - name: keycloak-dev
+        image: quay.io/keycloak/keycloak:latest
+        args: ["start-dev"]
+        env:
+        - name: KEYCLOAK_ADMIN
+          value: "admin"
+        - name: KEYCLOAK_ADMIN_PASSWORD
+          value: "admin"
+        ports:
+        - containerPort: 8080
+          name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-dev-service
+  namespace: minimf
+spec:
+  selector:
+    app: keycloak-dev
+  type: NodePort
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080

@@ -1,0 +1,65 @@
+package main
+
+import (
+	"fmt"
+)
+
+type Order interface {
+	Execute() error
+}
+
+type OrderDetails struct {
+	symbol string
+	qty    int
+	price  float64
+}
+
+type LimitOrder struct {
+	status string
+	od     OrderDetails
+}
+
+func (l *LimitOrder) Execute() error {
+	fmt.Println("placing limit order:", l.status)
+	l.status = "Executed L"
+	return nil
+}
+
+type MarketOrder struct {
+	status string
+	od     OrderDetails
+}
+
+func (m *MarketOrder) Execute() error {
+	fmt.Println("placing market order:", m.status)
+	m.status = "Executed MKT"
+	return nil
+}
+
+type ProcessOrder struct {
+	order Order
+}
+
+func NewProcessOrder(order Order) *ProcessOrder {
+	return &ProcessOrder{order: order}
+}
+
+func main() {
+
+	limOrd := &LimitOrder{}
+	limOrd.od = OrderDetails{symbol: "AAPL", qty: 100, price: 174.25}
+	limOrd.status = "Pending"
+
+	loprocess := NewProcessOrder(limOrd)
+	loprocess.order.Execute()
+
+	mkto := &MarketOrder{}
+	mkto.od = OrderDetails{symbol: "INFY", qty: 50, price: 0.0}
+	mkto.status = "Pending"
+
+	mktprocess := NewProcessOrder(mkto)
+	mktprocess.order.Execute()
+
+	fmt.Println("Limit Order :", limOrd)
+	fmt.Println("Market Order :", mkto)
+}
